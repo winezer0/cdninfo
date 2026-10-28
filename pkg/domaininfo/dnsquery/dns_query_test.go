@@ -9,6 +9,10 @@ import (
 
 // TestQueryDNS 测试单个 DNS 记录查询功能
 func TestQueryDNS(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	domain := "example.com"
 	resolver := "8.8.8.8"
 
@@ -32,6 +36,10 @@ func TestQueryDNS(t *testing.T) {
 }
 
 func TestResolveAllDNSWithResolvers(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	domains := []string{"example.com", "www.baidu.com"}
 	resolvers := []string{
 		"8.8.8.8",

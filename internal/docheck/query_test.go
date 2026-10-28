@@ -1,11 +1,22 @@
 package docheck
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/winezer0/ipinfo/pkg/iplocate"
 	"github.com/winezer0/ipinfo/pkg/queryip"
 )
+
+func TestQueryIPInfoReturnsDatabaseInitializationError(t *testing.T) {
+	got, err := QueryIPInfo(&queryip.IPDbConfig{AsnIpvxDb: filepath.Join(t.TempDir(), "missing.mmdb")}, nil)
+	if err == nil {
+		t.Fatal("expected database initialization error")
+	}
+	if got != nil {
+		t.Fatalf("expected no results on initialization failure, got %v", got)
+	}
+}
 
 func TestConvertIPLocationsToMap(t *testing.T) {
 	locations := []queryip.IPLocation{

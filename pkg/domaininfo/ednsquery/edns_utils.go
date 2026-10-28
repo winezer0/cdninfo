@@ -1,7 +1,7 @@
 package ednsquery
 
 import (
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 )
 
 func mergeCityEDNSResultMap(cityEDNSResultMap CityEDNSResultMap) *EDNSResult {
@@ -102,18 +102,18 @@ func addStringsToSet(items []string, set map[string]struct{}) {
 
 func printEDNSResultMap(mergedAll map[string]*EDNSResult) {
 	for domain, merged := range mergedAll {
-		logging.Debugf("=== Merged DNSResult for %s ===", domain)
-		logging.Debugf("basic Domain: %s", merged.Domain)
-		logging.Debugf("Final Domain: %s", merged.FinalDomain)
-		logging.Debugf("Used Locations: %v", merged.Locations)
-		logging.Debugf("A Records: %v", merged.A)
-		logging.Debugf("AAAA Records: %v", merged.AAAA)
-		logging.Debugf("CNAME Records: %v", merged.CNAME)
-		logging.Debugf("NS Records: %v", merged.NS)
-		logging.Debugf("MX Records: %v", merged.MX)
-		logging.Debugf("TXT Records: %v", merged.TXT)
-		logging.Debugf("Name Servers: %v", merged.NameServers)
-		logging.Debugf("CNAME Chain: %v", merged.CNAMEChains)
-		logging.Debugf("Errors: %v", merged.Errors)
+		slogs.Debugf("=== Merged DNSResult for %s ===", domain)
+		slogs.Debugf("basic Domain: %s", merged.Domain)
+		slogs.Debugf("Final Domain: %s", merged.FinalDomain)
+		slogs.Debugf("Used Locations: %v", merged.Locations)
+		slogs.Debugf("A Records: %v", merged.A)
+		slogs.Debugf("AAAA Records: %v", merged.AAAA)
+		slogs.Debugf("CNAME Records: %v", merged.CNAME)
+		slogs.Debugf("NS Records: %v", merged.NS)
+		slogs.Debugf("MX Records: %v", merged.MX)
+		slogs.Debugf("TXT Records: %v", merged.TXT)
+		slogs.Debugf("Name Servers: %v", merged.NameServers)
+		slogs.Debugf("CNAME Chain: %v", merged.CNAMEChains)
+		slogs.Debugf("Errors: %v", merged.Errors)
 	}
 }

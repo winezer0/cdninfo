@@ -8,8 +8,8 @@ import (
 
 	"github.com/winezer0/cdninfo/internal/analyzer"
 	"github.com/winezer0/cdninfo/internal/generate"
-	"github.com/winezer0/downutils/downutils"
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/downutils"
+	"github.com/winezer0/slogs"
 
 	"github.com/jessevdk/go-flags"
 	"github.com/winezer0/cdninfo/pkg/fileutils"
@@ -51,7 +51,7 @@ type Options struct {
 	// 日志配置参数
 	LogFile       string `long:"lf" description:"log file path (default: only stdout)" default:""`
 	LogLevel      string `long:"ll" description:"log level: debug/info/warn/error (default debug)" default:"debug" choice:"debug" choice:"info" choice:"warn" choice:"error"`
-	ConsoleFormat string `long:"lc" description:"log console format, multiple choice T(time),L(level),C(caller),F(func),M(msg). Empty or off will disable." default:"T L C M"`
+	ConsoleFormat string `long:"lc" description:"log console format, multiple choice T(time),L(level),C(caller),M(msg), or text/json. Empty uses LCM; off disables console." default:"T L C M"`
 }
 
 // InitOptionsArgs 常用的工具函数，解析parser和logging配置
@@ -87,14 +87,16 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	}
 
 	// 初始化日志器
-	logCfg := logging.NewLogConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
-	if err := logging.InitDefaultLogger(logCfg); err != nil {
+	logCfg := slogs.NewConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
+	logCfg.MaxBackups = 10
+	if err := slogs.Init(logCfg); err != nil {
 		fmt.Printf("Failed to initialize logger: %v\n", err)
 		os.Exit(1)
 	}
 
 	if opts.SourcesConfig == "" {
-		logging.Errorf("config file path is empty")
+		slogs.Errorf("config file path is empty")
+		_ = slogs.CloseAll()
 		os.Exit(1)
 	}
 
@@ -105,15 +107,15 @@ func main() {
 	// 定义命令行参数
 	// 打印命令行输入配置
 	opts, _ := InitOptionsArgs(0)
-	defer logging.Sync()
+	defer slogs.CloseAll()
 
 	// 加载并验证配置文件
 	downConfig, err := downutils.LoadConfig(opts.SourcesConfig)
 	if err != nil {
-		logging.Errorf("failed to load config: %v", err)
+		slogs.Errorf("failed to load config: %v", err)
 		return
 	}
-	logging.Debugf("加载配置文件成功: %v", downConfig)
+	slogs.Debugf("加载配置文件成功: %v", downConfig)
 
 	// 显示配置信息
 	displayOptions(opts)
@@ -135,7 +137,7 @@ func main() {
 	// 执行下载流程
 	result, err := downutils.ExecuteDownloads(downOptions, downConfig)
 	if err != nil {
-		logging.Errorf("download failed: %v", err)
+		slogs.Errorf("download failed: %v", err)
 		return
 	}
 
@@ -158,14 +160,14 @@ func main() {
 	}
 
 	if len(missingPaths) > 0 {
-		logging.Errorf("存在未下载完成的必须依赖文件: %v...", missingPaths)
+		slogs.Errorf("存在未下载完成的必须依赖文件: %v...", missingPaths)
 		return
 	} else {
-		logging.Debug("所有必须依赖文件已经下载完成.")
+		slogs.Debug("所有必须依赖文件已经下载完成.")
 	}
 
 	sourcesPaths := getSourcesPaths(downItems, opts.DownloadDir)
-	logging.Debugf("sourcesPaths: %v.", sourcesPaths)
+	slogs.Debugf("sourcesPaths: %v.", sourcesPaths)
 
 	// 合并已下载的数据库文件到source
 	// 加载并转换 cloud_keys.yml
@@ -183,25 +185,29 @@ func main() {
 	// 合并以上几种旧的数据源
 	mergedCdnData, _ := analyzer.MergeCdnDataList(*sourceData, *cdnYamlTransData, *cdnKeysTransData, *sourceProvider)
 	if err != nil {
-		logging.Fatalf("Merge Cdn Data List (sourceData, cdnYamlTransData, cdnKeysTransData, sourceProvider) error: %+v.", err)
+		slogs.Errorf("Merge Cdn Data List (sourceData, cdnYamlTransData, cdnKeysTransData, sourceProvider) error: %+v.", err)
+		_ = slogs.CloseAll()
+		os.Exit(1)
 	}
 
 	// 加载 sources_china.json
 	chinaCdnData := analyzer.NewEmptyCDNData()
 	if fileutils.ReadJsonToStruct(sourcesPaths.SourcesChinaJson, chinaCdnData); err != nil {
-		logging.Errorf("Read Json [%s] To Struct error: %+v.", sourcesPaths.SourcesChinaJson, err)
+		slogs.Errorf("Read Json [%s] To Struct error: %+v.", sourcesPaths.SourcesChinaJson, err)
 	}
 
 	//// 加载 sources_added.json
 	addedCdnData := analyzer.NewEmptyCDNData()
 	if fileutils.ReadJsonToStruct(sourcesPaths.SourcesAddedJson, addedCdnData); err != nil {
-		logging.Errorf("Read Json [%s] To Struct error: %+v.", sourcesPaths.SourcesAddedJson, err)
+		slogs.Errorf("Read Json [%s] To Struct error: %+v.", sourcesPaths.SourcesAddedJson, err)
 	}
 
 	// 使用合并三种类型的数据
 	finalCdnData, err := analyzer.MergeCdnDataList(*mergedCdnData, *chinaCdnData, *addedCdnData)
 	if err != nil {
-		logging.Fatalf("Merge Cdn Data List (mergedCdnData, chinaCdnData, addedCdnData) error: %+v.", err)
+		slogs.Errorf("Merge Cdn Data List (mergedCdnData, chinaCdnData, addedCdnData) error: %+v.", err)
+		_ = slogs.CloseAll()
+		os.Exit(1)
 	}
 
 	// 添加未知供应商的CDN CNAME 最后添加
@@ -212,9 +218,9 @@ func main() {
 	// 写入结构体到文件中去
 	err = fileutils.WriteSortedJson(opts.SourcesOut, finalCdnData)
 	if err != nil {
-		logging.Errorf("数据文件[%v]生成失败 -> [%+v]!!!", opts.SourcesOut, err)
+		slogs.Errorf("数据文件[%v]生成失败 -> [%+v]!!!", opts.SourcesOut, err)
 	} else {
-		logging.Debugf("数据文件[%v]生成成功...", opts.SourcesOut)
+		slogs.Debugf("数据文件[%v]生成成功...", opts.SourcesOut)
 	}
 }
 
@@ -264,15 +270,15 @@ func getSourcesPaths(downloadItems []downutils.DownItem, outputForceDir string) 
 
 // displayOptions 显示配置信息
 func displayOptions(opts *Options) {
-	logging.Infof("Configuration loaded:")
-	logging.Infof("  SourcesConfig: %s", opts.SourcesConfig)
-	logging.Infof("  DownloadDir: %s", opts.DownloadDir)
-	logging.Infof("  SourcesPath: %s", opts.SourcesOut)
-	logging.Infof("  NoProgress: %v", opts.NoProgress)
-	logging.Infof("  OutputForce: %s", opts.DownloadDir)
-	logging.Infof("  UpdateForce: %v", opts.UpdateForce)
-	logging.Infof("  EnableForce: %v", opts.EnableForce)
-	logging.Infof("  ProxyURL: %s", opts.ProxyURL)
+	slogs.Infof("Configuration loaded:")
+	slogs.Infof("  SourcesConfig: %s", opts.SourcesConfig)
+	slogs.Infof("  DownloadDir: %s", opts.DownloadDir)
+	slogs.Infof("  SourcesPath: %s", opts.SourcesOut)
+	slogs.Infof("  NoProgress: %v", opts.NoProgress)
+	slogs.Infof("  OutputForce: %s", opts.DownloadDir)
+	slogs.Infof("  UpdateForce: %v", opts.UpdateForce)
+	slogs.Infof("  EnableForce: %v", opts.EnableForce)
+	slogs.Infof("  ProxyURL: %s", opts.ProxyURL)
 }
 
 // 遍历列表，清理每个元素

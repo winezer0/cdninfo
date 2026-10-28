@@ -1,17 +1,19 @@
 package docheck
 
 import (
+	"fmt"
+
 	"github.com/winezer0/cdninfo/internal/analyzer"
 	"github.com/winezer0/ipinfo/pkg/queryip"
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 )
 
 // QueryIPInfo 进行IP信息查询
-func QueryIPInfo(ipDbConfig *queryip.IPDbConfig, checkInfos []*analyzer.CheckInfo) []*analyzer.CheckInfo {
+func QueryIPInfo(ipDbConfig *queryip.IPDbConfig, checkInfos []*analyzer.CheckInfo) ([]*analyzer.CheckInfo, error) {
 	// 初始化IP数据库引擎
 	ipEngines, err := queryip.InitDBEngines(ipDbConfig)
 	if err != nil {
-		logging.Fatalf("初始化数据库失败: %v", err)
+		return nil, fmt.Errorf("初始化数据库失败: %w", err)
 	}
 	defer ipEngines.Close()
 
@@ -20,7 +22,7 @@ func QueryIPInfo(ipDbConfig *queryip.IPDbConfig, checkInfos []*analyzer.CheckInf
 		if len(checkInfo.A) > 0 || len(checkInfo.AAAA) > 0 {
 			ipInfo, err := ipEngines.QueryIPInfo(checkInfo.A, checkInfo.AAAA)
 			if err != nil {
-				logging.Warnf("查询IP信息失败: %v", err)
+				slogs.Warnf("查询IP信息失败: %v", err)
 			} else {
 				checkInfo.Ipv4Locate = convertIPLocationsToMap(ipInfo.IPv4Locations)
 				checkInfo.Ipv4Asn = ipInfo.IPv4AsnInfos
@@ -30,7 +32,7 @@ func QueryIPInfo(ipDbConfig *queryip.IPDbConfig, checkInfos []*analyzer.CheckInf
 		}
 	}
 
-	return checkInfos
+	return checkInfos, nil
 }
 
 func convertIPLocationsToMap(locations []queryip.IPLocation) []map[string]string {

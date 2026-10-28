@@ -9,6 +9,10 @@ import (
 )
 
 func TestEDNSQuery(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	domain := "www.baidu.com" // 替换为你要测试的域名
 	eDNSQueryResults := ResolveEDNS(domain, "175.1.238.1", "8.8.8.8:53", dns.TypeA, 5*time.Second)
 
@@ -19,6 +23,10 @@ func TestEDNSQuery(t *testing.T) {
 }
 
 func TestResolveEDNSDomainsWithCities(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	// 测试域名列表
 	domains := []string{
 		"www.baidu.com",

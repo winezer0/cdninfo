@@ -3,7 +3,7 @@ package maputils
 import (
 	"encoding/json"
 
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 )
 
 // TraverseJSON 遍历 JSON 的所有键和值，支持嵌套结构
@@ -11,16 +11,16 @@ func TraverseJSON(data interface{}, indent string) {
 	switch value := data.(type) {
 	case map[string]interface{}:
 		for key, val := range value {
-			logging.Debugf("%sKey: %q", indent, key)
+			slogs.Debugf("%sKey: %q", indent, key)
 			TraverseJSON(val, indent+"  ") // 缩进显示层级
 		}
 	case []interface{}:
 		for i, val := range value {
-			logging.Debugf("%sIndex: %d", indent, i)
+			slogs.Debugf("%sIndex: %d", indent, i)
 			TraverseJSON(val, indent+"  ")
 		}
 	default:
-		logging.Debugf("%sValue: %#v", indent, value)
+		slogs.Debugf("%sValue: %#v", indent, value)
 	}
 }
 

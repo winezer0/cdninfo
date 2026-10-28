@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/winezer0/downutils/downutils"
+	"github.com/winezer0/downutils"
 )
 
 // AppConfig 表示整个配置文件结构

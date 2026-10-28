@@ -1,12 +1,17 @@
 package querydomain
 
 import (
-	"github.com/winezer0/cdninfo/pkg/classify"
 	"testing"
 	"time"
+
+	"github.com/winezer0/cdninfo/pkg/classify"
 )
 
 func TestDNSProcessor_Process(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	start := time.Now() // 记录开始时间
 
 	// 构造测试域名
@@ -52,6 +57,10 @@ func TestDNSProcessor_Process(t *testing.T) {
 }
 
 func TestDNSProcessor_FastProcess(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires DNS network access")
+	}
+
 	start := time.Now() // 记录开始时间
 
 	// 构造测试域名

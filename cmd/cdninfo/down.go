@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
-	"github.com/winezer0/downutils/downutils"
+	"github.com/winezer0/downutils"
 )
 
 // downloadDbFiles 进行数据库文件检查和下载

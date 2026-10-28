@@ -2,7 +2,7 @@ package fileutils
 
 import (
 	"fmt"
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 	"os"
 	"strings"
 
@@ -45,6 +45,6 @@ func WriteOutputToFile(data interface{}, outputType, outputFile string) error {
 	if err != nil {
 		return fmt.Errorf("写入 %s 失败: %w", outputType, err)
 	}
-	logging.Debugf("结果已写入%s文件: %s\n", outputType, outputFile)
+	slogs.Debugf("结果已写入%s文件: %s\n", outputType, outputFile)
 	return nil
 }

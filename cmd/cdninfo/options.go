@@ -6,7 +6,7 @@ import (
 	"github.com/jessevdk/go-flags"
 	"github.com/winezer0/cdninfo/internal/config"
 	"github.com/winezer0/cdninfo/pkg/fileutils"
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 	"os"
 )
 
@@ -17,6 +17,12 @@ const (
 	AppVersion   = "0.6.2"
 	BuildDate    = "2026-04-28"
 )
+
+func initLogger(level, filePath, consoleFormat string) error {
+	logCfg := slogs.NewConfig(level, filePath, consoleFormat)
+	logCfg.MaxBackups = 10
+	return slogs.Init(logCfg)
+}
 
 // Options 存储程序配置，使用结构体标签定义命令行参数
 type Options struct {
@@ -53,7 +59,7 @@ type Options struct {
 	// 日志配置参数
 	LogFile       string `long:"lf" description:"log file path (default: only stdout)" default:""`
 	LogLevel      string `long:"ll" description:"log level: debug/info/warn/error (default error)" default:"error" choice:"debug" choice:"info" choice:"warn" choice:"error"`
-	ConsoleFormat string `long:"lc" description:"log console format, multiple choice T(time),L(level),C(caller),F(func),M(msg). Empty or off will disable." default:"T L C M"`
+	ConsoleFormat string `long:"lc" description:"log console format, multiple choice T(time),L(level),C(caller),M(msg), or text/json. Empty uses LCM; off disables console." default:"T L C M"`
 }
 
 // InitOptionsArgs 常用的工具函数，解析parser和logging配置
@@ -89,8 +95,7 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	}
 
 	// 初始化日志器
-	logCfg := logging.NewLogConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
-	if err := logging.InitDefaultLogger(logCfg); err != nil {
+	if err := initLogger(opts.LogLevel, opts.LogFile, opts.ConsoleFormat); err != nil {
 		fmt.Printf("Failed to initialize logger: %v\n", err)
 		os.Exit(1)
 	}
@@ -103,7 +108,7 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	//初始化配置文件默认路径 存储到 cmdConfig.Folder 下
 	if opts.ConfigFile == "" {
 		opts.ConfigFile = fileutils.JoinPath(opts.StoreDB, "cdninfo.yaml")
-		logging.Debugf("Use default current config path: %v", opts.ConfigFile)
+		slogs.Debugf("Use default current config path: %v", opts.ConfigFile)
 	}
 
 	// 处理生成配置文件命令
@@ -116,6 +121,7 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 			fmt.Printf("Failed to generate config file: %v\n", err)
 		}
 		fmt.Printf("Default config file has been generated: %s\n", configPath)
+		_ = slogs.CloseAll()
 		os.Exit(0)
 	}
 	return opts, parser

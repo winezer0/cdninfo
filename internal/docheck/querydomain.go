@@ -5,7 +5,7 @@ import (
 	"github.com/winezer0/cdninfo/pkg/classify"
 	"github.com/winezer0/cdninfo/pkg/domaininfo/dnsquery"
 	"github.com/winezer0/cdninfo/pkg/domaininfo/querydomain"
-	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/slogs"
 )
 
 // QueryDomainInfo 进行域名信息解析
@@ -22,7 +22,7 @@ func QueryDomainInfo(dnsConfig *querydomain.DNSQueryConfig, domainEntries []clas
 		if result, ok := (*dnsResult)[domainEntry.FMT]; ok && result != nil {
 			checkInfo = PopulateDNSResult(domainEntry, result)
 		} else {
-			logging.Warnf("No DNS result for domain: %s", domainEntry.FMT)
+			slogs.Warnf("No DNS result for domain: %s", domainEntry.FMT)
 			checkInfo = analyzer.NewDomainCheckInfo(domainEntry.RAW, domainEntry.FMT, domainEntry.FromUrl)
 		}
 		checkInfos = append(checkInfos, checkInfo)

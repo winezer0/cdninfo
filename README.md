@@ -9,6 +9,11 @@
 继续阅读文章或使用工具视为您已同意《 NOVASEC免责声明》: [NOVASEC免责声明](https://mp.weixin.qq.com/s/iRWRVxkYu7Fx5unxA34I7g)
 
 ## 更新说明
+### 未发布
+- 日志统一迁移到 `github.com/winezer0/slogs`，日志配置和输出由 `slogs` 管理。
+- 升级 `downutils` 至 v0.1.1、`ipinfo` 至 v0.1.0，并移除旧日志库依赖。
+- `-lc` 控制台格式支持 `T`、`L`、`C`、`M` 掩码，以及 `text`、`json`、`off`。
+
 ### 2026-04-28
 - 添加 mmdb ipdb dat xdb 等后缀格式的ip数据库支持
 - 添加 mmdb、csv等后缀格式的ip asn数据库支持
@@ -87,6 +92,20 @@
 go install github.com/winezer0/cdninfo/cmd/cdninfo@latest
 ```
 *安装可执行程序后, 需要补充依赖数据库文件, 可执行 `-u` 命令或手动下载解压 `assets` 目录.*
+
+## 测试
+
+运行不依赖外部网络的测试：
+
+```bash
+go test -short ./...
+```
+
+运行完整测试（包含真实 DNS/EDNS 查询，需要网络访问）：
+
+```bash
+go test ./...
+```
 
 ### 2. 源码安装
 
